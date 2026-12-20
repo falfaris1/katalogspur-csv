@@ -1,0 +1,253 @@
+<!doctype html>
+<!--
+MIT License
+
+Copyright (c) 2026 Katalogspur contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Katalogspur CSV · Strukturprüfung</title>
+<style>
+*{box-sizing:border-box}body{--ink:#11383b;--green:#006451;--pale:#dff5c1;--muted:#526963;margin:0;color:var(--ink);background:#f6f7f1;font:16px/1.53 system-ui,Segoe UI,sans-serif}
+main,header,footer{max-width:950px;width:92%;margin:auto}header,footer,.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header{height:82px;border-bottom:1px solid #d6dfd8}.brand{display:flex;align-items:center;font-size:1.13rem;letter-spacing:-.03em;gap:9px;font-weight:780}
+svg{width:32px;height:32px}h1,h2,p{margin:0}h1{font-size:clamp(2rem,4.7vw,3.55rem);line-height:1.04;letter-spacing:-.055em;font-weight:730;margin:38px 0 15px}
+h2{font-size:1.32rem;letter-spacing:-.03em;line-height:1.27}p,small,footer,aside{color:var(--muted)}
+main>p{max-width:68ch}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:26px 0 12px}
+section{padding:clamp(16px,2.4vw,25px);background:white;border:1px solid #ceded5;border-radius:20px;min-width:0}
+form{margin:0}label{display:block;font-weight:675;font-size:.95rem;margin-bottom:12px}
+select,button,.pick{font:inherit;border:1px solid #acbfb8;border-radius:10px;padding:10px 14px;background:white;color:var(--ink);cursor:pointer}
+select{display:block;width:100%;margin-top:5px;font-weight:480}button,.pick{font-size:.92rem;font-weight:650}button:hover,select:hover{background:#eff6f0}
+.pick{width:100%;background:var(--ink);color:white;margin:5px 0 12px;padding:14px}.pick:hover{background:#194c49}
+header button{border:0;background:transparent}button:focus-visible,select:focus-visible{outline:3px solid #b65b12;outline-offset:3px}
+#status{background:#e8f4ea;padding:15px 16px;border-radius:12px;margin:15px 0 12px;color:var(--ink);font-weight:550;word-break:normal;overflow-wrap:anywhere}
+#status.alert{background:#fcece1;color:#823414}#status.good{background:var(--pale)}#meta{font-size:.91rem}
+ol{list-style:none;padding:0;margin:12px 0 0;max-height:380px;overflow:auto}li{padding:11px 1px;border-top:1px solid #dbe4de;font-size:.94rem;overflow-wrap:anywhere}li b{color:#8c3613;display:block;font-size:.83rem}li.warn b{color:#685400}
+aside{font-size:.92rem;max-width:84ch;line-height:1.6;margin:22px 0}footer{font-size:.83rem;padding:16px 0 28px;border-top:1px solid #d6dfd8}
+a{color:var(--green);text-underline-offset:.2em}#sourcelabel{padding:3px 8px;background:#eff4ed;border-radius:8px;font-size:.8rem}#sourcelabel:empty{display:none}
+@media(max-width:700px){.grid{grid-template-columns:1fr}header{height:66px}h1{margin-top:26px}.brand{font-size:1rem}footer{gap:7px}.row button{flex-grow:1}}
+</style>
+</head>
+<body>
+<header><div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#11383b"/><path d="M10 10h10M10 19h8M10 28h6M21 25l4 4 7-11" fill="none" stroke="#dff5c1" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/></svg> Katalogspur CSV</div><button type="button" id="lang" lang="en">English</button></header>
+<main>
+<h1 data-i="title">Passt jede Zeile zur Kopfzeile?</h1>
+<p data-i="intro">Prüfe eine CSV auf verschobene Spalten, leere Überschriften und fehlende Produktkennungen. Deine Datei bleibt auf deinem Gerät.</p>
+<noscript>Bitte aktiviere JavaScript in deinem Browser. / Please enable JavaScript.</noscript>
+<div class="grid">
+<section>
+<label><span data-i="profile">Was möchtest du prüfen?</span>
+<select id="profile">
+<option value="generic" data-i="csv">Allgemeine CSV-Datei</option>
+<option value="shopify" data-i="shop">Shopify · bestehende Produkte</option>
+<option value="woo" data-i="woo">WooCommerce · bestehende Produkte</option>
+</select></label>
+<label><span data-i="separator">Trennzeichen</span>
+<select id="delimiter"><option value="auto" data-i="auto">Automatisch erkennen</option>
+<option value="comma" data-i="comma">Komma</option>
+<option value="semicolon" data-i="semicolon">Semikolon</option>
+<option value="tab" data-i="tab">Tabulator</option></select></label>
+<input type="file" id="file" hidden accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values">
+<button type="button" class="pick" id="pick" data-i="pick">Datei auswählen und prüfen</button>
+<div class="row"><button id="sample" type="button" data-i="sample">Beispiel laden</button>
+<button type="button" id="reset" data-i="clear">Zurücksetzen</button></div>
+</section>
+<section aria-live="polite" aria-atomic="false">
+<div class="row"><h2 data-i="report">Dein Ergebnis</h2><span id="sourcelabel"></span></div>
+<div id="status"></div>
+<p id="meta"></p><ol id="details"></ol>
+</section>
+</div>
+<aside data-i="limits">Die Zeilennummer steht für den Beginn des Datensatzes. Geprüft wird die Struktur einer UTF-8-Datei mit bis zu 8 MB, 25.000 Datenzeilen, 400 Spalten und 400.000 Zellen. Es gibt keinen Abgleich mit dem Shop oder einem früheren Export. Vor einem Import immer ein Backup anlegen.</aside>
+</main>
+<footer><span data-i="priv">Keine Übertragung von Dateiinhalten. Keine Änderung der Datei.</span><a href="https://github.com/falfaris1/katalogspur-csv" rel="noopener noreferrer" target="_blank" data-i="docs">Anleitung &amp; Quellcode ↗</a></footer>
+<script>
+"use strict";
+const separators={comma:",",semicolon:";",tab:"\t"};
+function fault(code,line=0){ const problem=new Error(code); problem.line=line;throw problem; }
+function* records(text,delimiter){
+  let row=[],field="",quoted=false,ended=false,line=1,start=1,pos=0,cells=0,any=false;
+  function push(){
+    if(++cells>400000||row.length>=400) fault("tooLarge",start);
+    row.push(field);field="";ended=false;
+  }
+  while(pos<text.length){
+    const c=text[pos++];
+    if(c==="\r"||c==="\n"){
+      if(c==="\r"&&text[pos]==="\n")pos++;
+      line++;
+      if(quoted){field+="\n";continue;}
+      if(any)push();
+      yield {start,row};
+      row=[];any=false;start=line;
+    }else if(quoted){
+      if(c!=='"')field+=c;
+      else if(text[pos]==='"'){pos++;field+='"';}
+      else{quoted=false;ended=true;}
+    }else {
+      any=true;
+      if(c===delimiter){push();continue;}
+      if(ended)fault("quotes",start);
+      if(c==='"'){
+        if(field!=="")fault("quotes",start);
+        quoted=true;
+      }else field+=c;
+    }
+  }
+  if(quoted)fault("quotes",start);
+  if(any){push();yield {start,row};}
+}
+function check(text,profile,sep){
+  if(text.trim()==="")fault("empty");
+  if(/[\0\uFFFD]/.test(text))fault("encoding");
+  if(sep==="auto"){
+    const matches=Object.keys(separators).filter(k=>{
+      try{return records(text,separators[k]).next().value.row.length>1;}catch{return false;}
+    });
+    if(matches.length!==1)fault("choose");
+    sep=matches[0];
+  }
+  const out={rows:0,width:0,errors:0,warnings:0,issues:[],sep};
+  const add=(code,line,col=0,data=[],warning=false)=>{
+    out[warning?"warnings":"errors"]++;
+    if(out.issues.length<200)out.issues.push({code,line,col,data,warning});
+  };
+  let header=null,indices=[];
+  for(const {start,row} of records(text,separators[sep])){
+    if(!row.length){
+      if(!header)fault("first",1);
+      add("blank",start,0,[],true);continue;
+    }
+    if(!header){
+      header=row.map(v=>v.normalize("NFC").trim().toLowerCase());out.width=row.length;
+      const seen=new Map();
+      const names=profile==="shopify"?["handle","url handle"]:profile==="woo"?["id","sku","artikelnummer","gtin, upc, ean, or isbn"]:[];
+      header.forEach((v,i)=>{
+        if(!v)add("noHeader",start,i+1);
+        else if(seen.has(v))add("sameHeader",start,i+1,[seen.get(v)]);
+        else seen.set(v,i+1);
+        if(row[i]!==row[i].trim())add("spaces",start,i+1,[],true);
+        if(names.includes(v))indices.push(i);
+      });
+      if(profile==="shopify"){
+        if(!seen.has("title"))add("titleMissing",1);
+        if(indices.length===0)add("handleMissing",1);
+        if(seen.has("handle")&&seen.has("url handle"))add("twoHandles",1);
+        if(sep!=="comma")add("shopComma",1);
+      }
+      if(profile==="woo"&&indices.length===0)add("wooId",1);
+      continue;
+    }
+    if(++out.rows>25000)fault("tooLarge",start);
+    if(row.length!==out.width){add("width",start,0,[row.length,out.width]);continue;}
+    if(indices.length&&!indices.some(i=>row[i].trim()))add("idMissing",start);
+    const at=row.findIndex(v=>/^\s*(?:[=+@]|-[^0-9.,\s])/.test(v));
+    if(at>=0)add("formula",start,at+1,[],true);
+  }
+  if(!out.rows)add("noData",1);
+  return out;
+}
+const ui={
+ title:["Passt jede Zeile zur Kopfzeile?","Do your rows match the header?"],
+ intro:["Prüfe eine CSV auf verschobene Spalten, leere Überschriften und fehlende Produktkennungen. Deine Datei bleibt auf deinem Gerät.","Check a CSV for uneven rows, blank headers and missing product identifiers. Your file stays on this device."],
+ profile:["Was möchtest du prüfen?","What do you want to check?"],csv:["Allgemeine CSV-Datei","General CSV file"],shop:["Shopify · bestehende Produkte","Shopify · existing products"],woo:["WooCommerce · bestehende Produkte","WooCommerce · existing products"],
+ separator:["Trennzeichen","Delimiter"],auto:["Automatisch erkennen","Detect automatically"],comma:["Komma","Comma"],semicolon:["Semikolon","Semicolon"],tab:["Tabulator","Tab"],
+ pick:["Datei auswählen und prüfen","Choose a file to check"],sample:["Beispiel laden","Load example"],clear:["Zurücksetzen","Reset"],report:["Dein Ergebnis","Your results"],
+ limits:["Die Zeilennummer steht für den Beginn des Datensatzes. Geprüft wird die Struktur einer UTF-8-Datei mit bis zu 8 MB, 25.000 Datenzeilen, 400 Spalten und 400.000 Zellen. Es gibt keinen Abgleich mit dem Shop oder einem früheren Export. Vor einem Import immer ein Backup anlegen.","Line numbers refer to the first line of each record. Use a UTF-8 file of up to 8 MB, 25,000 data records, 400 columns and 400,000 cells. This checks structure only. It cannot compare with your store or a previous export. Back up your data before importing."],
+ priv:["Keine Übertragung von Dateiinhalten. Keine Änderung der Datei.","File contents are never uploaded or modified."],docs:["Anleitung & Quellcode ↗","Guide and source ↗"],
+ empty:["Die Datei ist leer.","The file is empty."],tooLarge:["Die Datei überschreitet eine Grenze. Teile sie in kleinere Dateien mit denselben Spalten auf.","Input limit exceeded. Split the file into smaller files with the same headers."],
+ encoding:["Bitte als UTF-8 exportieren. Das aktuelle Format ist nicht lesbar.","Please export as UTF-8. Cannot read the current format."],
+ first:["Die erste Zeile muss die Spaltennamen enthalten.","The first line must contain column names."],choose:["Bitte wähle das Trennzeichen oben aus und überprüfe die Anführungszeichen in der ersten Zeile.","Select the delimiter and check the quotes in the first row."],
+ blank:["Leere Zeile außerhalb eines Textfelds.","Empty line outside a quoted field."],noHeader:["Der Spaltenname fehlt.","Missing column name."],sameHeader:["Gleicher Spaltenname wie in Spalte {0}.","Same column name as column {0}."],
+ spaces:["Leerzeichen vor oder hinter dem Spaltennamen prüfen.","Check spacing around this column name."],titleMissing:["Die Spalte Title fehlt.","The Title column is missing."],
+ handleMissing:["URL handle oder Handle fehlt.","Missing URL handle or Handle."],twoHandles:["Verwende nur eine Handle-Spalte.","Use just one handle column."],shopComma:["Für Shopify mit Komma als Trennzeichen exportieren.","For Shopify, export with comma separators."],
+ wooId:["Kennung fehlt. Prüfe ID, SKU, Artikelnummer oder die Spalte für die globale Kennung.","Missing ID, SKU, Artikelnummer or global identifier column."],
+ width:["{0} Felder statt {1}. Prüfe, ob ein Trennzeichen im Text steht. Setze solche Texte in doppelte Anführungszeichen.","Found {0} fields instead of {1}. Check for separators inside the text. Enclose such fields in double quotes."],
+ idMissing:["Es fehlt eine Produktkennung für das Update.","This update record has no product identifier."],
+ formula:["Mögliche Formel. Prüfe das Feld vor dem Öffnen in einem Tabellenprogramm.","Possible formula. Inspect this cell before opening it in a spreadsheet."],
+ noData:["Unter der Kopfzeile fehlen Produktdaten.","No product records after the header."],
+ quotes:["Anführungszeichen prüfen. In einem zitierten Feld ein Anführungszeichen doppelt schreiben.","Check the quotation marks. Double any quote inside a quoted field."],
+ readError:["Die Datei konnte nicht gelesen werden.","Could not read the file."],pending:["Datei wird gelesen …","Reading your file …"],
+ welcome:["Wähle eine Datei aus oder öffne das Beispiel.","Choose a file or try the example."],
+ hint:["Beim Beispiel verrutscht der Preis, weil im Produktnamen ein Komma steht. Außerdem fehlt beim zweiten Produkt die Kennung.","In the example, a comma in the product name shifts the price. The second product is missing its identifier."],
+ warnings:["Hinweis","Warning"],errors:["Fehler","Error"],sampleTag:["Beispiel","Example"],ownTag:["Deine Datei","Your file"],
+ findings:["Fehler {0} · Hinweise {1}","Errors {0} · Warnings {1}"],ok:["Kein Befund in diesen Prüfungen.","No issues found in these checks."],
+ summary:["Datenzeilen {0} · Spalten {1} · {2}","Data rows {0} · Columns {1} · {2}"],line:["Zeile {0}","Line {0}"],col:["Spalte {0}","Column {0}"],cut:["Nur die ersten 200 Befunde werden angezeigt.","Showing the first 200 findings."]
+};
+const $=id=>document.getElementById(id);
+let language=navigator.language.toLowerCase().startsWith("de")?0:1,source="",text="",version=0,mode="";
+function tr(code,...vars){return (ui[code]||ui.readError)[language].replace(/\{(\d+)\}/g,(_,n)=>vars[n]);}
+function render(){
+  document.documentElement.lang=language?"en":"de";
+  document.title=language?"Katalogspur CSV · Structure check":"Katalogspur CSV · Strukturprüfung";
+  $("lang").textContent=language?"Deutsch":"English";$("lang").lang=language?"de":"en";
+  for(const el of document.querySelectorAll("[data-i]"))el.textContent=tr(el.dataset.i);
+  const label=$("status"),meta=$("meta"),list=$("details");
+  $("sourcelabel").textContent=source?tr(source):"";
+  label.className="";meta.textContent="";list.replaceChildren();
+  if(mode){label.textContent=tr(mode);if(mode!=="pending")label.className="alert";return;}
+  if(!source){label.textContent=tr("welcome");meta.textContent=tr("hint");return;}
+  try{
+    const r=check(text,$("profile").value,$("delimiter").value);
+    const any=r.errors+r.warnings;
+    label.textContent=any?tr("findings",r.errors,r.warnings):tr("ok");
+    label.className=any?"alert":"good";
+    meta.textContent=tr("summary",r.rows,r.width,tr(r.sep))+(any>200?" · "+tr("cut"):"");
+    for(const entry of r.issues){
+      const item=document.createElement("li"),where=document.createElement("b");
+      if(entry.warning)item.className="warn";
+      where.textContent=tr(entry.warning?"warnings":"errors")+" · "+tr("line",entry.line)+(entry.col?" · "+tr("col",entry.col):"");
+      item.append(where,document.createTextNode(tr(entry.code,...entry.data)));list.append(item);
+    }
+  }catch(e){label.className="alert";label.textContent=(e.line?tr("line",e.line)+" · ":"")+tr(e.message);}
+}
+function release(){
+  version++;source="";mode="";text="";$("file").value="";
+}
+$("lang").onclick=()=>{language=1-language;render();};
+$("profile").onchange=$("delimiter").onchange=render;
+$("pick").onclick=()=>$("file").click();
+$("reset").onclick=()=>{release();$("profile").value="generic";$("delimiter").value="auto";render();$("pick").focus();};
+$("sample").onclick=()=>{
+  release();source="sampleTag";$("profile").value="shopify";$("delimiter").value="auto";
+  text="URL handle,Title,SKU,Price\nwoven-rug,Rug, blue,TXT-01,95.00\n,Linen shade,TXT-02,69.00";render();
+};
+$("file").onchange=async()=>{
+  const selected=$("file").files[0];if(!selected)return;
+  release();source="ownTag";const request=version;
+  if(selected.size>8000000){mode="tooLarge";render();return;}
+  mode="pending";render();
+  try{
+    const bytes=await selected.arrayBuffer();if(request!==version)return;
+    try{text=new TextDecoder("utf-8",{fatal:true}).decode(bytes);mode="";}catch{mode="encoding";}
+  }catch{if(request!==version)return;mode="readError";}
+  render();
+};
+window.addEventListener("pagehide",release);
+window.addEventListener("pageshow",()=>{if(!source)render();});
+render();
+</script>
+</body>
+</html>
